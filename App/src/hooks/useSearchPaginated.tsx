@@ -18,7 +18,7 @@ export const useSearchPaginated = (query: string) => {
         try {
             setLoading(true);
             setError(null);
-            const API_URL = `http://10.71.90.243:8000/api/basicos?q=${producto}`;
+            const API_URL = `https://web-nebula.utvt.cloud/api/basicos?q=${producto}`;
             const response = await loginAPi.get<Welcome>(API_URL, {
                 headers: {
                     Authorization: `Bearer ${authContext?.token}`

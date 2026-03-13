@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-
+import { APi } from '../api/loginApi';
 export const useShoppingList = () => {
   const [productos, setProductos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -10,9 +10,9 @@ export const useShoppingList = () => {
 
   const cargarProductos = async () => {
     try {
-      const response = await fetch('http://10.71.90.243:8000/api/productos');
-      const data = await response.json();
-      setProductos(data.data || []);
+      const response = await APi.get('https://web-nebula.utvt.cloud/api/productos');
+      const data = await response.data;
+      setProductos(data || []);
     } catch (err) {
       console.error('Error al cargar productos:', err);
     } finally {
@@ -30,7 +30,7 @@ export const useShoppingList = () => {
 
   const eliminarProducto = async (id: number) => {
     try {
-      await fetch(`http://10.71.90.243:8000/api/productos/${id}`, {
+      await fetch(`https://web-nebula.utvt.cloud/api/productos/${id}`, {
         method: 'DELETE',
       });
       cargarProductos();

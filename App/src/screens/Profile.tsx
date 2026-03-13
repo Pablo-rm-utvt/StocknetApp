@@ -34,8 +34,8 @@ export function Profile({ navigation }: { navigation?: any }) {
           setUser({
             nombre_usuario: authContext.username || authContext.email.split('@')[0],
             correo_usuario: authContext.email,
-            tipo_usuario: 'usuario',
-            num_telefono: '',
+            tipo_usuario: authContext.type_usuario || '',
+            num_telefono: authContext.num_telefono || '',
           });
         } else {
           setError('No hay sesión activa');
@@ -70,18 +70,16 @@ export function Profile({ navigation }: { navigation?: any }) {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>Mi Perfil</Text>
-        <Text style={styles.subtitle}>Información de tu cuenta</Text>
-      </View>
 
       <ScrollView style={styles.scrollContainer} showsVerticalScrollIndicator={false}>
         {error && (
           <View style={styles.errorContainer}>
-            <Text style={styles.errorText}>⚠️ {error}</Text>
+            <Text style={styles.errorText}>{error}</Text>
           </View>
         )}
-
+        <View style={styles.header}>
+          <Text style={styles.title}>Información de tu cuenta</Text>
+        </View>
         {loading ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#10b981" />

@@ -6,6 +6,7 @@ import { Scraping } from "../screens/Scraping";
 import { Search } from "../screens/Search";
 import { Home } from "../screens/Home";
 import { Profile } from "../screens/Profile";
+import { ProductName } from "../screens/ProductName";
 import { DrawerMenu } from "../components/DrawerMenu";
 
 export type RootDrawerNavigator = {
@@ -13,6 +14,7 @@ export type RootDrawerNavigator = {
     Search: undefined;
     Scraping: undefined;
     Profile: undefined;
+    ProductName: { nombre: string };
 }
 
 const Navigator = () => {
@@ -71,6 +73,13 @@ const Navigator = () => {
                 component={Profile}
                 options={{
                     title: "Mi Perfil",
+                }}
+            />
+            <Drawer.Screen
+                name="ProductName"
+                component={ProductName}
+                options={{
+                    title: "Resultados de Búsqueda",
                 }}
             />
         </Drawer.Navigator>

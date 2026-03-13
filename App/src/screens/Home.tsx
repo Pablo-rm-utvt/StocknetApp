@@ -4,224 +4,169 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TextInput,
   TouchableOpacity,
-  FlatList,
-  ActivityIndicator,
-  Image,
   Dimensions,
 } from 'react-native';
 import { useContext } from 'react';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { AuthContext } from '../context/AuthContext';
 import { useAuth } from '../hooks/useAuth';
-import { useScraping } from '../hooks/useScraping';
 
 const { width } = Dimensions.get('window');
 
 export function Home({ navigation }: { navigation?: any }) {
   const authContext = useContext(AuthContext);
   const { handleLogout } = useAuth(navigation);
-  const {
-    searchInput,
-    setSearchInput,
-    websiteSelect,
-    setWebsiteSelect,
-    minPrice,
-    setMinPrice,
-    maxPrice,
-    setMaxPrice,
-    results,
-    loading,
-    error,
-    sortOrder,
-    setSortOrder,
-    savingIndex,
-    saveMessage,
-    guardarProducto,
-    ejecutarScraping,
-  } = useScraping();
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Buenos días';
+    if (hour < 18) return 'Buenas tardes';
+    return 'Buenas noches';
+  };
+
+  const getUserRole = () => {
+    return authContext?.type_usuario === 'admin' ? 'Administrador' : 'Empleado';
+  };
+
+  const getRoleIcon = () => {
+    return authContext?.type_usuario === 'admin' ? 'shield-account' : 'briefcase';
+  };
+
+  const getRoleBgColor = () => {
+    return authContext?.type_usuario === 'admin' ? '#7f1d1d' : '#78350f';
+  };
 
   return (
     <View style={styles.container}>
+      {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Búsqueda de Productos</Text>
-        <Text style={styles.email}>{authContext?.email}</Text>
+        <View style={styles.headerContent}>
+          <Text style={styles.greeting}>{getGreeting()},</Text>
+          <Text style={styles.username}>{authContext?.username || 'Usuario'}</Text>
+        </View>
+        <View style={[styles.roleBadge, { backgroundColor: getRoleBgColor() }]}>
+          <MaterialCommunityIcons
+            name={getRoleIcon()}
+            size={24}
+            color="white"
+          />
+        </View>
       </View>
 
       <ScrollView style={styles.scrollContainer} showsVerticalScrollIndicator={false}>
-        {/* Buscador Section */}
-        <View style={styles.searchSection}>
-          <Text style={styles.sectionTitle}>Buscar Productos</Text>
-
-          {/* Website Select */}
-          <View style={styles.formGroup}>
-            <Text style={styles.label}>Sitio Web</Text>
-            <View style={styles.selectContainer}>
-              <TouchableOpacity
-                style={[styles.selectOption, websiteSelect === 'basicos' && styles.selectOptionActive]}
-                onPress={() => setWebsiteSelect('basicos')}
-              >
-                <Text style={[styles.selectOptionText, websiteSelect === 'basicos' && styles.selectOptionTextActive]}>
-                  Básicos
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.selectOption, websiteSelect === 'scorpion' && styles.selectOptionActive]}
-                onPress={() => setWebsiteSelect('scorpion')}
-              >
-                <Text style={[styles.selectOptionText, websiteSelect === 'scorpion' && styles.selectOptionTextActive]}>
-                  Scorpion
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Search Input */}
-          <View style={styles.formGroup}>
-            <Text style={styles.label}>Producto a Buscar</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Ej: Pan, Queso"
-              placeholderTextColor="#94a3b8"
-              value={searchInput}
-              onChangeText={setSearchInput}
-            />
-          </View>
-
-          {/* Price Range */}
-          <View style={styles.formGroup}>
-            <Text style={styles.label}>Rango de Precio</Text>
-            <View style={styles.priceRow}>
-              <View style={styles.priceInputContainer}>
-                <Text style={styles.smallLabel}>Mín</Text>
-                <TextInput
-                  style={styles.priceInput}
-                  placeholder="0"
-                  placeholderTextColor="#94a3b8"
-                  value={minPrice}
-                  onChangeText={setMinPrice}
-                  keyboardType="numeric"
-                />
-              </View>
-              <View style={styles.priceInputContainer}>
-                <Text style={styles.smallLabel}>Máx</Text>
-                <TextInput
-                  style={styles.priceInput}
-                  placeholder="9999"
-                  placeholderTextColor="#94a3b8"
-                  value={maxPrice}
-                  onChangeText={setMaxPrice}
-                  keyboardType="numeric"
-                />
-              </View>
-            </View>
-          </View>
-
-          {/* Sort Order */}
-          <View style={styles.formGroup}>
-            <Text style={styles.label}>Ordenar por</Text>
-            <View style={styles.selectContainer}>
-              <TouchableOpacity
-                style={[styles.selectOption, sortOrder === 'relevancia' && styles.selectOptionActive]}
-                onPress={() => setSortOrder('relevancia')}
-              >
-                <Text style={[styles.selectOptionText, sortOrder === 'relevancia' && styles.selectOptionTextActive]}>
-                  Relevancia
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.selectOption, sortOrder === 'menor' && styles.selectOptionActive]}
-                onPress={() => setSortOrder('menor')}
-              >
-                <Text style={[styles.selectOptionText, sortOrder === 'menor' && styles.selectOptionTextActive]}>
-                  Menor
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.selectOption, sortOrder === 'mayor' && styles.selectOptionActive]}
-                onPress={() => setSortOrder('mayor')}
-              >
-                <Text style={[styles.selectOptionText, sortOrder === 'mayor' && styles.selectOptionTextActive]}>
-                  Mayor
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Search Button */}
-          <TouchableOpacity style={styles.searchButton} onPress={ejecutarScraping} disabled={loading}>
-            <Text style={styles.searchButtonText}>
-              {loading ? 'Buscando...' : 'Buscar'}
-            </Text>
-          </TouchableOpacity>
+        {/* Welcome Card */}
+        <View style={styles.welcomeCard}>
+          <Text style={styles.welcomeTitle}>¡Bienvenido!</Text>
+          <Text style={styles.welcomeSubtitle}>
+            Estás en el sistema como <Text style={styles.roleHighlight}>{getUserRole()}</Text>
+          </Text>
+          <Text style={styles.welcomeEmail}>{authContext?.email}</Text>
         </View>
 
-        {/* Error Message */}
-        {error && (
-          <View style={styles.errorContainer}>
-            <Text style={styles.errorText}>{error}</Text>
+        {/* Quick Actions */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Acciones Rápidas</Text>
+
+          {/* Grid de acciones */}
+          <View style={styles.actionsGrid}>
+            {/* Buscar Productos */}
+            <TouchableOpacity
+              style={styles.actionCard}
+              onPress={() => navigation?.navigate('Search')}
+            >
+              <MaterialCommunityIcons
+                name="magnify"
+                size={32}
+                color="#10b981"
+                style={styles.actionIcon}
+              />
+              <Text style={styles.actionTitle}>Buscar Productos</Text>
+              <Text style={styles.actionDesc}>Encuentra los mejores precios</Text>
+            </TouchableOpacity>
+
+            {/* Mi Perfil */}
+            <TouchableOpacity
+              style={styles.actionCard}
+              onPress={() => navigation?.navigate('Profile')}
+            >
+              <MaterialCommunityIcons
+                name="account-circle"
+                size={32}
+                color="#3b82f6"
+                style={styles.actionIcon}
+              />
+              <Text style={styles.actionTitle}>Mi Perfil</Text>
+              <Text style={styles.actionDesc}>Información de cuenta</Text>
+            </TouchableOpacity>
+
+            {/* Mis Compras */}
+            <TouchableOpacity
+              style={styles.actionCard}
+              onPress={() => navigation?.navigate('ShoppingList')}
+            >
+              <MaterialCommunityIcons
+                name="shopping-outline"
+                size={32}
+                color="#f59e0b"
+                style={styles.actionIcon}
+              />
+              <Text style={styles.actionTitle}>Compras</Text>
+              <Text style={styles.actionDesc}>Tu lista de productos</Text>
+            </TouchableOpacity>
+
+            {/* Scraping */}
+            {authContext?.type_usuario === 'admin' && (
+              <TouchableOpacity
+                style={styles.actionCard}
+                onPress={() => navigation?.navigate('Scraping')}
+              >
+                <MaterialCommunityIcons
+                  name="web"
+                  size={32}
+                  color="#ef4444"
+                  style={styles.actionIcon}
+                />
+                <Text style={styles.actionTitle}>Web Scraping</Text>
+                <Text style={styles.actionDesc}>Administra tus scrapers</Text>
+              </TouchableOpacity>
+            )}
           </View>
-        )}
+        </View>
 
-        {/* Save Message */}
-        {saveMessage && (
-          <View
-            style={[
-              styles.messageContainer,
-              saveMessage.includes('Error') ? styles.messageError : styles.messageSuccess,
-            ]}
-          >
-            <Text style={styles.messageText}>{saveMessage}</Text>
+        {/* Información útil */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Información Útil</Text>
+
+          <View style={styles.infoCard}>
+            <MaterialCommunityIcons
+              name="lightbulb-outline"
+              size={24}
+              color="#f59e0b"
+              style={styles.infoIcon}
+            />
+            <View style={styles.infoContent}>
+              <Text style={styles.infoTitle}>Consejos para uso</Text>
+              <Text style={styles.infoText}>
+                Utiliza la búsqueda avanzada para encontrar los mejores precios en diferentes sitios web.
+              </Text>
+            </View>
           </View>
-        )}
 
-        {/* Results Section */}
-        <View style={styles.resultsSection}>
-          <Text style={styles.sectionTitle}>
-            Resultados ({results.length})
-          </Text>
-
-          {loading ? (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color="#ef4444" />
-              <Text style={styles.loadingText}>Buscando productos...</Text>
+          <View style={styles.infoCard}>
+            <MaterialCommunityIcons
+              name="lock-outline"
+              size={24}
+              color="#10b981"
+              style={styles.infoIcon}
+            />
+            <View style={styles.infoContent}>
+              <Text style={styles.infoTitle}>Tu privacidad</Text>
+              <Text style={styles.infoText}>
+                Tus datos están protegidos y encriptados en nuestros servidores.
+              </Text>
             </View>
-          ) : results.length === 0 ? (
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>Realiza una búsqueda para ver resultados</Text>
-            </View>
-          ) : (
-            <View style={styles.gridContainer}>
-              {results.map((producto, index) => (
-                <View key={index} style={styles.productCard}>
-                  <View style={styles.imageContainer}>
-                    {producto.imagen ? (
-                      <Image
-                        source={{ uri: producto.imagen }}
-                        style={styles.productImage}
-                        resizeMode="contain"
-                      />
-                    ) : (
-                      <Text style={styles.noImageText}>Sin imagen</Text>
-                    )}
-                  </View>
-                  <Text style={styles.productName} numberOfLines={2}>
-                    {producto.nombre}
-                  </Text>
-                  <Text style={styles.productPrice}>{producto.precio}</Text>
-                  <TouchableOpacity
-                    style={styles.saveButton}
-                    onPress={() => guardarProducto(producto, index)}
-                    disabled={savingIndex === index}
-                  >
-                    <Text style={styles.saveButtonText}>
-                      {savingIndex === index ? 'Guardando...' : 'Guardar'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              ))}
-            </View>
-          )}
+          </View>
         </View>
       </ScrollView>
     </View>
@@ -236,269 +181,172 @@ const styles = StyleSheet.create({
 
   header: {
     paddingHorizontal: 20,
-    paddingVertical: 15,
+    paddingVertical: 20,
     borderBottomWidth: 1,
     borderBottomColor: '#1e293b',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
 
-  title: {
+  headerContent: {
+    flex: 1,
+  },
+
+  greeting: {
+    fontSize: 14,
+    color: '#cbd5e1',
+    fontWeight: '500',
+  },
+
+  username: {
     fontSize: 28,
     color: 'white',
     fontWeight: 'bold',
-    marginBottom: 8,
+    marginTop: 4,
   },
 
-  email: {
-    fontSize: 14,
-    color: '#cbd5e1',
+  roleBadge: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#dc2626',
+    marginLeft: 12,
   },
 
   scrollContainer: {
     flex: 1,
     paddingHorizontal: 15,
-    paddingVertical: 15,
+    paddingVertical: 20,
   },
 
-  searchSection: {
+  welcomeCard: {
     backgroundColor: '#1e293b',
-    borderRadius: 8,
-    padding: 15,
-    marginBottom: 20,
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 30,
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+
+  welcomeTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: 'white',
+    marginBottom: 8,
+  },
+
+  welcomeSubtitle: {
+    fontSize: 14,
+    color: '#cbd5e1',
+    marginBottom: 12,
+  },
+
+  roleHighlight: {
+    color: '#10b981',
+    fontWeight: 'bold',
+  },
+
+  welcomeEmail: {
+    fontSize: 12,
+    color: '#94a3b8',
+  },
+
+  section: {
+    marginBottom: 30,
   },
 
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 18,
+    fontWeight: '700',
     color: 'white',
     marginBottom: 15,
   },
 
-  formGroup: {
-    marginBottom: 15,
-  },
-
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#cbd5e1',
-    marginBottom: 8,
-  },
-
-  smallLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#cbd5e1',
-    marginBottom: 4,
-  },
-
-  input: {
-    backgroundColor: '#0f172a',
-    borderWidth: 1,
-    borderColor: '#334155',
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    color: 'white',
-    fontSize: 14,
-  },
-
-  selectContainer: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-
-  selectOption: {
-    flex: 1,
-    backgroundColor: '#0f172a',
-    borderWidth: 1,
-    borderColor: '#334155',
-    borderRadius: 6,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-
-  selectOptionActive: {
-    borderColor: '#ef4444',
-    backgroundColor: '#7f1d1d',
-  },
-
-  selectOptionText: {
-    color: '#cbd5e1',
-    fontSize: 12,
-    fontWeight: '500',
-  },
-
-  selectOptionTextActive: {
-    color: '#fecaca',
-    fontWeight: '600',
-  },
-
-  priceRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-
-  priceInputContainer: {
-    flex: 1,
-  },
-
-  priceInput: {
-    backgroundColor: '#0f172a',
-    borderWidth: 1,
-    borderColor: '#334155',
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    color: 'white',
-    fontSize: 14,
-  },
-
-  searchButton: {
-    backgroundColor: '#ef4444',
-    borderRadius: 6,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginTop: 10,
-  },
-
-  searchButtonText: {
-    color: 'white',
-    fontWeight: '600',
-    fontSize: 14,
-  },
-
-  errorContainer: {
-    backgroundColor: '#7f1d1d',
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 15,
-  },
-
-  errorText: {
-    color: '#fecaca',
-    fontSize: 13,
-  },
-
-  messageContainer: {
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 15,
-  },
-
-  messageSuccess: {
-    backgroundColor: '#065f46',
-  },
-
-  messageError: {
-    backgroundColor: '#7f1d1d',
-  },
-
-  messageText: {
-    color: 'white',
-    fontSize: 13,
-    fontWeight: '500',
-  },
-
-  resultsSection: {
-    marginBottom: 20,
-  },
-
-  loadingContainer: {
-    alignItems: 'center',
-    paddingVertical: 40,
-  },
-
-  loadingText: {
-    color: '#cbd5e1',
-    marginTop: 10,
-    fontSize: 13,
-  },
-
-  emptyContainer: {
-    alignItems: 'center',
-    paddingVertical: 40,
-  },
-
-  emptyText: {
-    color: '#94a3b8',
-    fontSize: 14,
-  },
-
-  gridContainer: {
+  actionsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
+    gap: 10,
   },
 
-  productCard: {
+  actionCard: {
     width: (width - 50) / 2,
     backgroundColor: '#1e293b',
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 15,
-  },
-
-  imageContainer: {
-    backgroundColor: '#0f172a',
-    borderRadius: 6,
-    height: 150,
+    borderRadius: 12,
+    padding: 15,
+    borderWidth: 1,
+    borderColor: '#334155',
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
+  },
+
+  actionIcon: {
     marginBottom: 10,
   },
 
-  productImage: {
-    width: '100%',
-    height: '100%',
-  },
-
-  noImageText: {
-    color: '#94a3b8',
-    fontSize: 12,
-  },
-
-  productName: {
-    color: 'white',
-    fontSize: 12,
-    fontWeight: '600',
-    marginBottom: 8,
-  },
-
-  productPrice: {
-    color: '#22c55e',
+  actionTitle: {
     fontSize: 14,
-    fontWeight: 'bold',
-    marginBottom: 10,
-  },
-
-  saveButton: {
-    backgroundColor: '#10b981',
-    borderRadius: 6,
-    paddingVertical: 8,
-    alignItems: 'center',
-  },
-
-  saveButtonText: {
-    color: 'white',
     fontWeight: '600',
+    color: 'white',
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+
+  actionDesc: {
+    fontSize: 11,
+    color: '#94a3b8',
+    textAlign: 'center',
+  },
+
+  infoCard: {
+    flexDirection: 'row',
+    backgroundColor: '#1e293b',
+    borderRadius: 12,
+    padding: 15,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#334155',
+    alignItems: 'flex-start',
+  },
+
+  infoIcon: {
+    marginRight: 12,
+    marginTop: 2,
+  },
+
+  infoContent: {
+    flex: 1,
+  },
+
+  infoTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: 'white',
+    marginBottom: 4,
+  },
+
+  infoText: {
     fontSize: 12,
+    color: '#cbd5e1',
+    lineHeight: 18,
   },
 
   logoutButton: {
-    backgroundColor: '#7f1d1d',
-    marginHorizontal: 15,
-    marginBottom: 15,
-    paddingVertical: 12,
-    borderRadius: 6,
+    backgroundColor: '#dc2626',
+    borderRadius: 10,
+    paddingVertical: 14,
     alignItems: 'center',
+    marginBottom: 20,
   },
 
-  buttonText: {
+  logoutButtonText: {
     color: 'white',
-    fontWeight: '600',
-    fontSize: 14,
+    fontSize: 16,
+    fontWeight: '700',
   },
 });
 

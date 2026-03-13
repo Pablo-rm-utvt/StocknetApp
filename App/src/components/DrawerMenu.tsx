@@ -37,6 +37,8 @@ export const DrawerMenu = ( { navigation, state }: DrawerContentComponentProps )
         email: null,
         logout: () => {}
     };
+    
+    const isadmin = authContext?.type_usuario === 'admin';
 
     const currentRoute = state?.routes?.[state?.index ?? 0]?.name;
 
@@ -54,7 +56,7 @@ export const DrawerMenu = ( { navigation, state }: DrawerContentComponentProps )
                 </View>
                 <View style={styles.userInfo}>
                     <Text style={styles.userName} numberOfLines={1}>
-                        {isLoggedIn ? (username || "Usuario") : "Invitado"}
+                        {authContext?.type_usuario === 'admin' ? `Admin: ${username || email}` : username || email || "Empleado"}
                     </Text>
                     <Text style={styles.userEmail} numberOfLines={1}>
                         {email || "no@logeado.com"}
@@ -78,11 +80,13 @@ export const DrawerMenu = ( { navigation, state }: DrawerContentComponentProps )
                     navigate={ () => navigation.navigate("Search") }
                     isActive={currentRoute === "Search"}
                 />
+                {authContext?.type_usuario === 'admin' && (
                 <BtnDrawer
                     title='Web Scraping'
                     navigate={ () => navigation.navigate("Scraping") }
                     isActive={currentRoute === "Scraping"}
                 />
+                )}
             </View>
 
             {/* Account Section */}
@@ -102,7 +106,7 @@ export const DrawerMenu = ( { navigation, state }: DrawerContentComponentProps )
             {/* Logout Button */}
             <View style={styles.footerSection}>
                 <BtnTouch
-                    titulo='🚪 Cerrar Sesión'
+                    titulo='Cerrar Sesión'
                     action={ () => logout() }
                     color='red'
                 />

@@ -1,6 +1,6 @@
 import { useState, useContext } from "react";
 import { AuthContext } from "../context/AuthContext";
-import { loginAPi } from "../api/loginApi";
+import { APi } from "../api/loginApi";
 
 export const useAuth = (navigation?: any) => {
     const authContext = useContext(AuthContext);
@@ -25,19 +25,21 @@ export const useAuth = (navigation?: any) => {
         setError(null);
 
         try {
-            const API_URL = "http://10.71.90.243:8000/api";
-            const res = await loginAPi.post(`${API_URL}/login`, {
+            const API_URL = "https://web-nebula.utvt.cloud/api";
+            const res = await APi.post(`${API_URL}/login`, {
                 correo_usuario: email,
                 contrasena_usuario: password
             });
 
             const token = res.data.token;
-
+            const tipo_usuario = res.data.tipo_usuario;
+            const num_telefono = res.data.user?.num_telefono || '';
+            const nombre_usuario = res.data.user?.nombre_usuario || email;
             if (!token) {
                 throw new Error("No se recibió token del servidor");
             }
 
-            login(token, email);
+            login(token, email, nombre_usuario, tipo_usuario, num_telefono);
             
 
             if (navigation) {
@@ -61,6 +63,7 @@ export const useAuth = (navigation?: any) => {
         }
     };
     return {
+
         email,
         password,
         setEmail,

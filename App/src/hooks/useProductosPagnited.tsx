@@ -1,7 +1,7 @@
 import React from "react";
 import { useState, useContext, useEffect } from "react";
 import { AuthContext } from "../context/AuthContext";
-import { loginAPi } from "../api/loginApi";
+import { APi } from "../api/loginApi";
 import { Welcome, Datum } from "../interfaces/productosInterface";
 
 export const useProductosPagnited = () => {
@@ -17,8 +17,8 @@ export const useProductosPagnited = () => {
         try {
             setLoading(true);
             setError(null);
-            const API_URL = "http://10.71.90.243:8000/api";
-            const response = await loginAPi.get<Welcome>(`${API_URL}/productos?page=${page}`, {
+            const API_URL = "https://web-nebula.utvt.cloud/api";
+            const response = await APi.get<Welcome>(`${API_URL}/productos?page=${page}`, {
                 headers: {
                     Authorization: `Bearer ${authContext?.token}`
                 }

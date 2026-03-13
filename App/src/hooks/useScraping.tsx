@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { APi } from '../api/loginApi';
 
 interface Producto {
   nombre: string;
@@ -48,19 +49,17 @@ export const useScraping = () => {
 
       console.log('Enviando payload:', payload);
 
-      const response = await fetch('http://10.71.90.243:8000/api/productos', {
-        method: 'POST',
+      const response = await APi.post('https://web-nebula.utvt.cloud/api/productos', payload, {
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify(payload),
       });
 
       console.log('Response status:', response.status);
 
-      if (!response.ok) {
-        const responseText = await response.text();
+      if (!response.status.toString().startsWith('2')) {
+        const responseText = await response.data;
         setSaveMessage('Error: ' + responseText.substring(0, 100));
       } else {
         setSaveMessage('✓ Producto guardado correctamente');
@@ -91,17 +90,17 @@ export const useScraping = () => {
     try {
       const endpoint =
         websiteSelect === 'basicos'
-          ? 'http://10.71.90.243:8000/api/basicos'
-          : 'http://10.71.90.243:8000/api/scorpion';
-      const response = await fetch(
+          ? 'https://web-nebula.utvt.cloud/api/basicos'
+          : 'https://web-nebula.utvt.cloud/api/scorpion';
+      const response = await APi.get(
         `${endpoint}?q=${encodeURIComponent(searchInput)}`
       );
 
-      if (!response.ok) {
+      if (!response.status.toString().startsWith('2')) {
         throw new Error('Error en la búsqueda');
       }
 
-      let productos: Producto[] = await response.json();
+      let productos: Producto[] = await response.data;
 
       // Filtrar por rango de precios
       productos = productos.filter((producto: Producto) => {
