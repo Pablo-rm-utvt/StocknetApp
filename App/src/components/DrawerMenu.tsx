@@ -76,7 +76,7 @@ export const DrawerMenu = ( { navigation, state }: DrawerContentComponentProps )
                     isActive={currentRoute === "Home"}
                 />
                 <BtnDrawer
-                    title='Regstros'
+                    title='Registros'
                     navigate={ () => navigation.navigate("Search") }
                     isActive={currentRoute === "Search"}
                 />
@@ -87,6 +87,11 @@ export const DrawerMenu = ( { navigation, state }: DrawerContentComponentProps )
                     isActive={currentRoute === "Scraping"}
                 />
                 )}
+                <BtnDrawer
+                    title='Lista de Compras'
+                    navigate={ () => navigation.navigate("ShoppingList") }
+                    isActive={currentRoute === "ShoppingList"}
+                />
             </View>
 
             {/* Account Section */}

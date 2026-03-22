@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,11 +10,15 @@ import {
   ActivityIndicator,
   Image,
   Dimensions,
+  Modal,
+  Alert,
 } from 'react-native';
 import { useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { useAuth } from '../hooks/useAuth';
 import { useScraping } from '../hooks/useScraping';
+import { Ionicons } from '@expo/vector-icons';
+import { APi } from '../api/loginApi';
 
 const { width } = Dimensions.get('window');
 
@@ -24,8 +28,6 @@ export function Scraping({ navigation }: { navigation?: any }) {
   const {
     searchInput,
     setSearchInput,
-    websiteSelect,
-    setWebsiteSelect,
     minPrice,
     setMinPrice,
     maxPrice,
@@ -41,6 +43,144 @@ export function Scraping({ navigation }: { navigation?: any }) {
     ejecutarScraping,
   } = useScraping();
 
+  // Estados para modal de listas
+  const [showListModal, setShowListModal] = useState(false);
+  const [selectedProductoModal, setSelectedProductoModal] = useState<any>(null);
+  const [listas, setListas] = useState<any[]>([]);
+  const [loadingListas, setLoadingListas] = useState(false);
+  const [selectedLista, setSelectedLista] = useState('');
+  const [nuevoNombreLista, setNuevoNombreLista] = useState('');
+  const [selectedCantidad, setSelectedCantidad] = useState('1');
+  const [modalAction, setModalAction] = useState<'select' | 'create'>('select');
+  const [addingToList, setAddingToList] = useState(false);
+  const [listaMessage, setListaMessage] = useState('');
+
+  const userId = authContext?.id_usuario || 1;
+
+  useEffect(() => {
+    cargarListas();
+  }, []);
+
+  const cargarListas = async () => {
+    try {
+      setLoadingListas(true);
+      const response = await APi.get(
+        `https://web-nebula.utvt.cloud/api/listas/usuario/${userId}`
+      );
+      const data = await response.data;
+      if (data.success) {
+        setListas(data.data || []);
+      }
+    } catch (err) {
+      console.error('Error al cargar listas:', err);
+    } finally {
+      setLoadingListas(false);
+    }
+  };
+
+  const abrirModalProducto = (producto: any) => {
+    setSelectedProductoModal(producto);
+    setShowListModal(true);
+    setModalAction('select');
+    setSelectedCantidad('1');
+    setNuevoNombreLista('');
+    setSelectedLista('');
+    setListaMessage('');
+  };
+
+  const crearListaYAgregarProducto = async () => {
+    if (!nuevoNombreLista.trim()) {
+      setListaMessage('Por favor ingresa un nombre para la lista');
+      return;
+    }
+
+    try {
+      setAddingToList(true);
+
+      // Crear lista
+      const respLista = await APi.post(
+        'https://web-nebula.utvt.cloud/api/listas/crear',
+        {
+          id_usuario: userId,
+          nombre_lista: nuevoNombreLista,
+        }
+      );
+
+      if (!respLista.status.toString().startsWith('2')) {
+        throw new Error('Error al crear la lista');
+      }
+
+      const dataLista = await respLista.data;
+      const idLista = dataLista.data?.id;
+
+      if (!idLista) {
+        throw new Error('No se obtuvo el ID de la lista');
+      }
+
+      // Agregar producto a lista
+      const respAgregar = await APi.post(
+        'https://web-nebula.utvt.cloud/api/listas/agregar-producto',
+        {
+          id_usuario: userId,
+          id_lista: idLista,
+          id_producto: selectedProductoModal.id || selectedProductoModal.id_producto,
+          cantidad: parseInt(selectedCantidad) || 1,
+        }
+      );
+
+      if (!respAgregar.status.toString().startsWith('2')) {
+        throw new Error('Error al agregar producto a la lista');
+      }
+
+      setListaMessage('✓ Lista creada y producto agregado');
+      setTimeout(() => {
+        setListaMessage('');
+        setShowListModal(false);
+        cargarListas();
+      }, 2000);
+    } catch (err: any) {
+      setListaMessage('Error: ' + (err.message || 'Ocurrió un error'));
+    } finally {
+      setAddingToList(false);
+    }
+  };
+
+  const agregarProductoAListaExistente = async () => {
+    if (!selectedLista) {
+      setListaMessage('Por favor selecciona una lista');
+      return;
+    }
+
+    try {
+      setAddingToList(true);
+
+      const respAgregar = await APi.post(
+        'https://web-nebula.utvt.cloud/api/listas/agregar-producto',
+        {
+          id_usuario: userId,
+          id_lista: parseInt(selectedLista),
+          id_producto: selectedProductoModal.id || selectedProductoModal.id_producto,
+          cantidad: parseInt(selectedCantidad) || 1,
+        }
+      );
+
+      if (!respAgregar.status.toString().startsWith('2')) {
+        throw new Error('Error al agregar producto');
+      }
+
+      setListaMessage('✓ Producto agregado a la lista');
+      setTimeout(() => {
+        setListaMessage('');
+        setShowListModal(false);
+        cargarListas();
+      }, 2000);
+    } catch (err: any) {
+      setListaMessage('Error: ' + (err.message || 'Ocurrió un error'));
+    } finally {
+      setAddingToList(false);
+    }
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -52,29 +192,6 @@ export function Scraping({ navigation }: { navigation?: any }) {
         {/* Buscador Section */}
         <View style={styles.searchSection}>
           <Text style={styles.sectionTitle}>Buscar Productos</Text>
-
-          {/* Website Select */}
-          <View style={styles.formGroup}>
-            <Text style={styles.label}>Sitio Web</Text>
-            <View style={styles.selectContainer}>
-              <TouchableOpacity
-                style={[styles.selectOption, websiteSelect === 'basicos' && styles.selectOptionActive]}
-                onPress={() => setWebsiteSelect('basicos')}
-              >
-                <Text style={[styles.selectOptionText, websiteSelect === 'basicos' && styles.selectOptionTextActive]}>
-                  Básicos
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.selectOption, websiteSelect === 'scorpion' && styles.selectOptionActive]}
-                onPress={() => setWebsiteSelect('scorpion')}
-              >
-                <Text style={[styles.selectOptionText, websiteSelect === 'scorpion' && styles.selectOptionTextActive]}>
-                  Scorpion
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
 
           {/* Search Input */}
           <View style={styles.formGroup}>
@@ -210,13 +327,11 @@ export function Scraping({ navigation }: { navigation?: any }) {
                   </Text>
                   <Text style={styles.productPrice}>{producto.precio}</Text>
                   <TouchableOpacity
-                    style={styles.saveButton}
-                    onPress={() => guardarProducto(producto, index)}
-                    disabled={savingIndex === index}
+                    style={styles.addListButton}
+                    onPress={() => abrirModalProducto(producto)}
                   >
-                    <Text style={styles.saveButtonText}>
-                      {savingIndex === index ? 'Guardando...' : 'Guardar'}
-                    </Text>
+                    <Ionicons name="add" size={16} color="white" />
+                    <Text style={styles.addListButtonText}>Agregar a Lista</Text>
                   </TouchableOpacity>
                 </View>
               ))}
@@ -224,6 +339,158 @@ export function Scraping({ navigation }: { navigation?: any }) {
           )}
         </View>
       </ScrollView>
+
+      {/* Modal Agregar a Lista */}
+      <Modal
+        visible={showListModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowListModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            {/* Modal Header */}
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                Agregar "{selectedProductoModal?.nombre}" a Lista
+              </Text>
+              <TouchableOpacity onPress={() => setShowListModal(false)}>
+                <Ionicons name="close" size={24} color="white" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Modal Body */}
+            <ScrollView style={styles.modalBody}>
+              {listaMessage && (
+                <View
+                  style={[
+                    styles.modalAlert,
+                    listaMessage.includes('Error') ? styles.modalAlertError : styles.modalAlertSuccess,
+                  ]}
+                >
+                  <Text style={styles.modalAlertText}>{listaMessage}</Text>
+                </View>
+              )}
+
+              {/* Cantidad */}
+              <View style={styles.modalFormGroup}>
+                <Text style={styles.modalLabel}>Cantidad</Text>
+                <TextInput
+                  style={styles.modalInput}
+                  placeholder="1"
+                  keyboardType="numeric"
+                  value={selectedCantidad}
+                  onChangeText={setSelectedCantidad}
+                />
+              </View>
+
+              {/* Tabs */}
+              <View style={styles.modalTabs}>
+                <TouchableOpacity
+                  style={[styles.modalTab, modalAction === 'select' && styles.modalTabActive]}
+                  onPress={() => setModalAction('select')}
+                >
+                  <Ionicons name="list" size={16} color={modalAction === 'select' ? 'white' : '#64748B'} />
+                  <Text style={[styles.modalTabText, modalAction === 'select' && styles.modalTabTextActive]}>
+                    Lista Existente
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.modalTab, modalAction === 'create' && styles.modalTabActive]}
+                  onPress={() => setModalAction('create')}
+                >
+                  <Ionicons name="add-circle" size={16} color={modalAction === 'create' ? 'white' : '#64748B'} />
+                  <Text style={[styles.modalTabText, modalAction === 'create' && styles.modalTabTextActive]}>
+                    Nueva Lista
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Select Lista */}
+              {modalAction === 'select' ? (
+                <View>
+                  {loadingListas ? (
+                    <View style={{ alignItems: 'center', paddingVertical: 20 }}>
+                      <ActivityIndicator color="#ef4444" />
+                    </View>
+                  ) : listas.length === 0 ? (
+                    <Text style={styles.emptyListText}>No tienes listas aún. Crea una nueva.</Text>
+                  ) : (
+                    <>
+                      <Text style={styles.modalLabel}>Selecciona una lista</Text>
+                      <View style={styles.listaPicker}>
+                        {listas.map((lista) => (
+                          <TouchableOpacity
+                            key={lista.id}
+                            style={[
+                              styles.listaOption,
+                              selectedLista === lista.id.toString() && styles.listaOptionSelected,
+                            ]}
+                            onPress={() => setSelectedLista(lista.id.toString())}
+                          >
+                            <View style={styles.listaOptionContent}>
+                              <Text style={[styles.listaOptionText, selectedLista === lista.id.toString() && styles.listaOptionTextSelected]}>
+                                {lista.nombre_lista}
+                              </Text>
+                              <Text style={styles.listaItemCount}>
+                                ({lista.items?.length || 0} productos)
+                              </Text>
+                            </View>
+                            {selectedLista === lista.id.toString() && (
+                              <Ionicons name="checkmark-circle" size={20} color="#10B981" />
+                            )}
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    </>
+                  )}
+                </View>
+              ) : (
+                <View style={styles.modalFormGroup}>
+                  <Text style={styles.modalLabel}>Nombre de la nueva lista</Text>
+                  <TextInput
+                    style={styles.modalInput}
+                    placeholder="Ej: Compras Semanales"
+                    value={nuevoNombreLista}
+                    onChangeText={setNuevoNombreLista}
+                  />
+                </View>
+              )}
+            </ScrollView>
+
+            {/* Modal Footer */}
+            <View style={styles.modalFooter}>
+              <TouchableOpacity
+                style={styles.modalCancelButton}
+                onPress={() => setShowListModal(false)}
+              >
+                <Text style={styles.modalCancelButtonText}>Cancelar</Text>
+              </TouchableOpacity>
+              {modalAction === 'select' ? (
+                <TouchableOpacity
+                  style={[styles.modalActionButton, (!selectedLista || addingToList) && styles.modalActionButtonDisabled]}
+                  onPress={agregarProductoAListaExistente}
+                  disabled={!selectedLista || addingToList}
+                >
+                  <Text style={styles.modalActionButtonText}>
+                    {addingToList ? 'Agregando...' : 'Agregar'}
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={[styles.modalActionButton, (!nuevoNombreLista || addingToList) && styles.modalActionButtonDisabled]}
+                  onPress={crearListaYAgregarProducto}
+                  disabled={!nuevoNombreLista || addingToList}
+                >
+                  <Text style={styles.modalActionButtonText}>
+                    {addingToList ? 'Creando...' : 'Crear y Agregar'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -473,17 +740,222 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
 
-  saveButton: {
-    backgroundColor: '#10b981',
+  addListButton: {
+    backgroundColor: '#06B6D4',
     borderRadius: 6,
-    paddingVertical: 8,
+    paddingVertical: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
+
+  addListButtonText: {
+    color: 'white',
+    fontWeight: '600',
+    fontSize: 13,
+  },
+
+  // Modal Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'flex-end',
+  },
+
+  modalContent: {
+    backgroundColor: '#1e293b',
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    maxHeight: '90%',
+    overflow: 'hidden',
+  },
+
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#334155',
+  },
+
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: 'white',
+    flex: 1,
+  },
+
+  modalBody: {
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+
+  modalAlert: {
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 15,
+  },
+
+  modalAlertSuccess: {
+    backgroundColor: '#065f46',
+  },
+
+  modalAlertError: {
+    backgroundColor: '#7f1d1d',
+  },
+
+  modalAlertText: {
+    color: 'white',
+    fontSize: 13,
+    fontWeight: '500',
+  },
+
+  modalFormGroup: {
+    marginBottom: 15,
+  },
+
+  modalLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#cbd5e1',
+    marginBottom: 8,
+  },
+
+  modalInput: {
+    backgroundColor: '#0f172a',
+    borderWidth: 1,
+    borderColor: '#334155',
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    color: 'white',
+    fontSize: 14,
+  },
+
+  modalTabs: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 16,
+  },
+
+  modalTab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#334155',
+    gap: 6,
+  },
+
+  modalTabActive: {
+    backgroundColor: '#ef4444',
+    borderColor: '#ef4444',
+  },
+
+  modalTabText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+
+  modalTabTextActive: {
+    color: 'white',
+  },
+
+  listaPicker: {
+    borderWidth: 1,
+    borderColor: '#334155',
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+
+  listaOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#334155',
+  },
+
+  listaOptionSelected: {
+    backgroundColor: '#1f2937',
+  },
+
+  listaOptionContent: {
+    flex: 1,
+  },
+
+  listaOptionText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#cbd5e1',
+    marginBottom: 2,
+  },
+
+  listaOptionTextSelected: {
+    color: 'white',
+  },
+
+  listaItemCount: {
+    fontSize: 11,
+    color: '#64748B',
+  },
+
+  emptyListText: {
+    textAlign: 'center',
+    color: '#94a3b8',
+    fontSize: 14,
+    paddingVertical: 20,
+  },
+
+  modalFooter: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#334155',
+  },
+
+  modalCancelButton: {
+    flex: 1,
+    backgroundColor: '#334155',
+    borderRadius: 6,
+    paddingVertical: 10,
     alignItems: 'center',
   },
 
-  saveButtonText: {
+  modalCancelButtonText: {
+    color: '#cbd5e1',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+
+  modalActionButton: {
+    flex: 1,
+    backgroundColor: '#10b981',
+    borderRadius: 6,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+
+  modalActionButtonDisabled: {
+    opacity: 0.5,
+  },
+
+  modalActionButtonText: {
     color: 'white',
     fontWeight: '600',
-    fontSize: 12,
+    fontSize: 14,
   },
 
   logoutButton: {

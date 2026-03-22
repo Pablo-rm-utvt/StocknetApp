@@ -52,11 +52,7 @@ export function Profile({ navigation }: { navigation?: any }) {
   }, [authContext?.email]);
 
   const handleChangePassword = () => {
-    Alert.alert(
-      'Cambiar Contraseña',
-      'Esta función está disponible próximamente',
-      [{ text: 'OK' }]
-    );
+    navigation.navigate('ChangePassword');
   };
 
   const getUserTypeColor = (type: string) => {
@@ -77,9 +73,6 @@ export function Profile({ navigation }: { navigation?: any }) {
             <Text style={styles.errorText}>{error}</Text>
           </View>
         )}
-        <View style={styles.header}>
-          <Text style={styles.title}>Información de tu cuenta</Text>
-        </View>
         {loading ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color="#10b981" />

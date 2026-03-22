@@ -7,13 +7,17 @@ import { Search } from "../screens/Search";
 import { Home } from "../screens/Home";
 import { Profile } from "../screens/Profile";
 import { ProductName } from "../screens/ProductName";
+import { ShoppingList } from "../screens/ShoppingList";
+import { ChangePassword } from "../screens/ChangePassword";
 import { DrawerMenu } from "../components/DrawerMenu";
 
 export type RootDrawerNavigator = {
     Home: undefined;
     Search: undefined;
     Scraping: undefined;
+    ShoppingList: undefined;
     Profile: undefined;
+    ChangePassword: undefined;
     ProductName: { nombre: string };
 }
 
@@ -69,10 +73,24 @@ const Navigator = () => {
                 }}
             />
             <Drawer.Screen
+                name="ShoppingList"
+                component={ShoppingList}
+                options={{
+                    title: "Lista de Compras",
+                }}
+            />
+            <Drawer.Screen
                 name="Profile"
                 component={Profile}
                 options={{
                     title: "Mi Perfil",
+                }}
+            />
+            <Drawer.Screen
+                name="ChangePassword"
+                component={ChangePassword}
+                options={{
+                    title: "Cambiar Contraseña",
                 }}
             />
             <Drawer.Screen

@@ -1,7 +1,7 @@
 import React from "react";
 import { useState, useEffect } from "react";
 import { Datum, Welcome } from "../interfaces/productosInterface";
-import { loginAPi } from "../api/loginApi";
+import { APi } from "../api/loginApi";
 import { useContext } from "react";
 import { AuthContext } from "../context/AuthContext";
 
@@ -19,7 +19,7 @@ export const useSearchPaginated = (query: string) => {
             setLoading(true);
             setError(null);
             const API_URL = `https://web-nebula.utvt.cloud/api/basicos?q=${producto}`;
-            const response = await loginAPi.get<Welcome>(API_URL, {
+            const response = await APi.get<Welcome>(API_URL, {
                 headers: {
                     Authorization: `Bearer ${authContext?.token}`
                 }

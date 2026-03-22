@@ -4,7 +4,7 @@ import { AuthProvider, AuthContext } from './src/context/AuthContext';
 import { Login } from './src/screens/Login';
 import { DrawerNavigator } from './src/navigation/DrawerNavigator';
 import { NavigationContainer } from '@react-navigation/native';
-
+import { StatusBar } from 'react-native';
 function AppContent() {
   const authContext = useContext(AuthContext);
   const isAuthenticated = authContext?.token !== null;
@@ -12,6 +12,8 @@ function AppContent() {
   return (
     <NavigationContainer>
       <View style={{ flex: 1 }}>
+        <StatusBar backgroundColor="#0f172a" barStyle="light-content" />
+
         {isAuthenticated ? <DrawerNavigator /> : <Login />}
       </View>
     </NavigationContainer>

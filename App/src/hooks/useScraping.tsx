@@ -10,7 +10,6 @@ interface Producto {
 
 export const useScraping = () => {
   const [searchInput, setSearchInput] = useState('');
-  const [websiteSelect, setWebsiteSelect] = useState('');
   const [minPrice, setMinPrice] = useState('0');
   const [maxPrice, setMaxPrice] = useState('9999');
   const [results, setResults] = useState<Producto[]>([]);
@@ -74,10 +73,6 @@ export const useScraping = () => {
   };
 
   const ejecutarScraping = async () => {
-    if (!websiteSelect) {
-      setError('Por favor selecciona un sitio web');
-      return;
-    }
     if (!searchInput.trim()) {
       setError('Por favor ingresa un término de búsqueda');
       return;
@@ -88,13 +83,10 @@ export const useScraping = () => {
     setResults([]);
 
     try {
-      const endpoint =
-        websiteSelect === 'basicos'
-          ? 'https://web-nebula.utvt.cloud/api/basicos'
-          : 'https://web-nebula.utvt.cloud/api/scorpion';
-      const response = await APi.get(
-        `${endpoint}?q=${encodeURIComponent(searchInput)}`
-      );
+      const scorpionUrl = 'https://web-nebula.utvt.cloud/api/scorpion';
+      const query = `?q=${encodeURIComponent(searchInput)}`;
+
+      const response = await APi.get(`${scorpionUrl}${query}`);
 
       if (!response.status.toString().startsWith('2')) {
         throw new Error('Error en la búsqueda');
@@ -139,8 +131,6 @@ export const useScraping = () => {
   return {
     searchInput,
     setSearchInput,
-    websiteSelect,
-    setWebsiteSelect,
     minPrice,
     setMinPrice,
     maxPrice,
