@@ -1,11 +1,11 @@
 {
   "expo": {
     "name": "Stocknet",
-    "slug": "App",
+    "slug": "Nebula",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "icon": "./assets/stocknet_log.png",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/splash-icon.png",
@@ -17,14 +17,40 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/stocknet_log.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.pablitos_utvt.Nebula"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/stocknet_log.png"
+    },
+    "build": {
+      "production": {
+        "android": {
+          "image": "latest",
+          "buildType": "app-bundle"
+        },
+        "ios": {
+          "image": "latest",
+          "buildType": "release"
+        }
+      },
+      "preview": {
+        "android": {
+          "buildType": "apk"
+        },
+        "ios": {
+          "simulator": true
+        }
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "998afb4a-62c3-45ac-bdce-62e083d180b3"
+      }
     }
   }
 }

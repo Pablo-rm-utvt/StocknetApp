@@ -7,6 +7,7 @@ import { Search } from "../screens/Search";
 import { Home } from "../screens/Home";
 import { Profile } from "../screens/Profile";
 import { ProductName } from "../screens/ProductName";
+import { ProductDetail } from "../screens/ProductDetail";
 import { ShoppingList } from "../screens/ShoppingList";
 import { ChangePassword } from "../screens/ChangePassword";
 import { DrawerMenu } from "../components/DrawerMenu";
@@ -19,6 +20,7 @@ export type RootDrawerNavigator = {
     Profile: undefined;
     ChangePassword: undefined;
     ProductName: { nombre: string };
+    ProductDetail: { id: number };
 }
 
 const Navigator = () => {
@@ -98,6 +100,13 @@ const Navigator = () => {
                 component={ProductName}
                 options={{
                     title: "Resultados de Búsqueda",
+                }}
+            />
+            <Drawer.Screen
+                name="ProductDetail"
+                component={ProductDetail}
+                options={{
+                    title: "Detalles del Producto",
                 }}
             />
         </Drawer.Navigator>

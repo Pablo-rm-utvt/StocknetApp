@@ -18,6 +18,9 @@ import { Ionicons } from '@expo/vector-icons';
 
 export function ChangePassword({ navigation }: { navigation?: any }) {
   const authContext = useContext(AuthContext);
+  const [showNewPassword, setShowNewPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
+  
   const {
     step,
     loading,
@@ -68,7 +71,7 @@ export function ChangePassword({ navigation }: { navigation?: any }) {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <ScrollView style={styles.scrollContainer} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.scrollContainer} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Header */}
         
 
@@ -186,6 +189,7 @@ export function ChangePassword({ navigation }: { navigation?: any }) {
                     onChangeText={setCode}
                     editable={!loading}
                     maxLength={6}
+                    keyboardType="numeric"
                   />
                 </View>
               </View>
@@ -236,11 +240,21 @@ export function ChangePassword({ navigation }: { navigation?: any }) {
                     style={styles.input}
                     placeholder="Nueva contraseña"
                     placeholderTextColor="#cbd5e1"
-                    secureTextEntry
+                    secureTextEntry={!showNewPassword}
                     value={newPassword}
                     onChangeText={setNewPassword}
                     editable={!loading}
                   />
+                  <TouchableOpacity
+                    onPress={() => setShowNewPassword(!showNewPassword)}
+                    style={styles.eyeButton}
+                  >
+                    <Ionicons
+                      name={showNewPassword ? 'eye' : 'eye-off'}
+                      size={20}
+                      color="#64748B"
+                    />
+                  </TouchableOpacity>
                 </View>
               </View>
 
@@ -252,11 +266,21 @@ export function ChangePassword({ navigation }: { navigation?: any }) {
                     style={styles.input}
                     placeholder="Confirma tu contraseña"
                     placeholderTextColor="#cbd5e1"
-                    secureTextEntry
+                    secureTextEntry={!showConfirmPassword}
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
                     editable={!loading}
                   />
+                  <TouchableOpacity
+                    onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                    style={styles.eyeButton}
+                  >
+                    <Ionicons
+                      name={showConfirmPassword ? 'eye' : 'eye-off'}
+                      size={20}
+                      color="#64748B"
+                    />
+                  </TouchableOpacity>
                 </View>
               </View>
 
@@ -458,8 +482,12 @@ const styles = StyleSheet.create({
 
   input: {
     flex: 1,
-    color: '#1E293B',
+    color: '#000000',
     fontSize: 14,
+  },
+
+  eyeButton: {
+    padding: 4,
   },
 
   buttonGroup: {

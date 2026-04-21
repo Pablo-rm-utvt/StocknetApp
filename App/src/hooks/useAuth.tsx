@@ -31,15 +31,21 @@ export const useAuth = (navigation?: any) => {
                 contrasena_usuario: password
             });
 
+            console.log('📨 Respuesta completa del login:', res.data);
+
             const token = res.data.token;
-            const tipo_usuario = res.data.tipo_usuario;
+            const tipo_usuario = res.data.tipo_usuario || res.data.user?.tipo_usuario;
             const num_telefono = res.data.user?.num_telefono || '';
             const nombre_usuario = res.data.user?.nombre_usuario || email;
+            const id_usuario = res.data.user?.id || res.data.id_usuario || 1;
+            
+            console.log('🔐 tipo_usuario extraído:', tipo_usuario);
+            
             if (!token) {
                 throw new Error("No se recibió token del servidor");
             }
 
-            login(token, email, nombre_usuario, tipo_usuario, num_telefono);
+            login(token, email, nombre_usuario, tipo_usuario, num_telefono, id_usuario);
             
 
             if (navigation) {

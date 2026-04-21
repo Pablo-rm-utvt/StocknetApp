@@ -173,90 +173,15 @@ export function ShoppingList({ navigation }: { navigation?: any }) {
     setSaveMessage('');
 
     try {
-      let guardadosExitosos = 0;
-      let errores = 0;
-
-      for (const item of items) {
-        try {
-          // Validar que producto existe
-          if (!item.producto?.nombre_producto) {
-            console.warn('⚠️ Producto sin nombre, saltando...');
-            errores++;
-            continue;
-          }
-
-          const precio_limpio = parseFloat(
-            (item.producto?.precio_producto || '0').toString().replace(/[^0-9.]/g, '')
-          );
-
-          // Validar que precio sea válido (no NaN)
-          if (isNaN(precio_limpio)) {
-            console.warn('⚠️ Precio inválido para', item.producto?.nombre_producto);
-            errores++;
-            continue;
-          }
-
-          const hashStr = item.producto?.nombre_producto + new Date().getTime();
-          let hash = 0;
-          for (let i = 0; i < hashStr.length; i++) {
-            const char = hashStr.charCodeAt(i);
-            hash = ((hash << 5) - hash) + char;
-            hash = hash & 0x7fffffff;
-          }
-          const clave = (hash % 900000) + 100000;
-
-          const payload = {
-            clave_producto: clave.toString(),
-            nombre_producto: item.producto.nombre_producto.trim(),
-            precio_producto: precio_limpio,
-            stock_max: 0,
-            stock_min: 0,
-          };
-
-          console.log('📦 Guardando producto:', JSON.stringify(payload, null, 2));
-
-          const response = await APi.post(
-            'https://web-nebula.utvt.cloud/api/productos',
-            payload,
-            {
-              headers: {
-                'Content-Type': 'application/json',
-                Accept: 'application/json',
-              },
-            }
-          );
-
-          console.log('✅ Respuesta del servidor:', JSON.stringify(response, null, 2));
-
-          if (response.status.toString().startsWith('2')) {
-            guardadosExitosos++;
-            console.log('✓ Producto guardado exitosamente');
-          } else {
-            errores++;
-            console.log('✗ Error en respuesta - Status:', response.status);
-          }
-        } catch (err: any) {
-          errores++;
-          console.error('❌ Error al guardar producto individual:', {
-            message: err.message,
-            response: err.response?.data,
-            status: err.response?.status,
-          });
-        }
-      }
-
-      if (guardadosExitosos > 0) {
-        setSaveMessage(`✓ ${guardadosExitosos} producto(s) guardado(s) correctamente`);
-        Alert.alert('Éxito', `Se guardaron ${guardadosExitosos} productos${errores > 0 ? ` (${errores} con error)` : ''}`);
-        
-        // Eliminar la lista después de guardar exitosamente los productos
-        setTimeout(async () => {
-          await eliminarLista(listaId);
-        }, 1500);
-      } else {
-        setSaveMessage('Error: No se pudo guardar ningún producto');
-        Alert.alert('Error', 'No se pudo guardar ningún producto');
-      }
+      // La lista ya está guardada en la BD cuando se agregaron los productos
+      // Solo notificamos el éxito y eliminamos la lista del estado
+      setSaveMessage(`✓ Lista guardada con ${items.length} producto(s)`);
+      Alert.alert('Éxito', `Lista guardada correctamente con ${items.length} producto(s)`);
+      
+      // Eliminar la lista después de guardar exitosamente
+      setTimeout(async () => {
+        await eliminarLista(listaId);
+      }, 1500);
 
       setTimeout(() => setSaveMessage(''), 3000);
     } catch (err: any) {

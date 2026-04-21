@@ -23,7 +23,17 @@ export function ProductCard({ product, onPress }: ProductCardProps) {
     return (
         <TouchableOpacity style={styles.card} onPress={onPress}>
             <View style={[styles.imageContainer, !isInStock && styles.outOfStock]}>
-                <Text style={styles.productCode}>{product.clave_producto}</Text>
+                {product.imagen_producto ? (
+                    <Image
+                        source={{ uri: product.imagen_producto }}
+                        style={{ width: '100%', height: '100%' }}
+                        resizeMode="cover"
+                    />
+                ) : (
+                    <Text style={styles.productCode}>
+                        {product.clave_producto}
+                    </Text>
+                )}
                 {!isInStock && (
                     <View style={styles.outOfStockBadge}>
                         <Text style={styles.outOfStockText}>Agotado</Text>

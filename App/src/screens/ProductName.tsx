@@ -40,6 +40,7 @@ export const ProductName = () => {
 
     const renderProducto = ({ item }: any) => (
         <ProductCard product={item} onPress={() => {
+            navigation.navigate('ProductDetail', { id: item.id });
         }} />
     );
 
@@ -98,13 +99,13 @@ export const ProductName = () => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: "#354660",
+        backgroundColor: "#10192e",
     },
     headerSearch: {
         padding: 16,
-        backgroundColor: "#354660",
+        backgroundColor: "#10192e",
         borderBottomWidth: 1,
-        borderBottomColor: "#354660",
+        borderBottomColor: "#10192e",
     },
     searchTitle: {
         fontSize: 16,
@@ -151,7 +152,7 @@ const styles = StyleSheet.create({
 
     paginationButton: {
         padding: 8,
-        backgroundColor: '#1e293b',
+        backgroundColor: '#152751',
         borderRadius: 20,
     },
 });

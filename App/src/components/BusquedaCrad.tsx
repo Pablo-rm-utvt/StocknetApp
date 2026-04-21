@@ -12,10 +12,15 @@ import { useContext } from "react";
 import { AuthContext } from "../context/AuthContext";
 import { useProductosPagnited } from "../hooks/useProductosPagnited";
 import { ProductCard } from "./ProductCard";
+import { useNavigation } from '@react-navigation/native';
+import type { DrawerNavigationProp } from '@react-navigation/drawer';
+import type { RootDrawerNavigator } from '../navigation/DrawerNavigator';
 
+type BusquedaCardNavigationProp = DrawerNavigationProp<RootDrawerNavigator>;
 
 export const BusquedaCrad = ({ nombre }: { nombre: string }) => {
     const authContext = useContext(AuthContext);
+    const navigation = useNavigation<BusquedaCardNavigationProp>();
     const { handleLogout } = useAuth();
     const { productos = [], currentPage, totalPages, loading, error, nextPage, prevPage } = useProductosPagnited();
 
@@ -46,7 +51,9 @@ export const BusquedaCrad = ({ nombre }: { nombre: string }) => {
                     keyExtractor={(item) => item.id.toString()}
                     numColumns={2}
                     renderItem={({ item }) => (
-                        <ProductCard product={item} /> 
+                        <ProductCard product={item} onPress={() => {
+                            navigation.navigate('ProductDetail', { id: item.id });
+                        }} />
                     )}
                     contentContainerStyle={styles.listContent}
                 />

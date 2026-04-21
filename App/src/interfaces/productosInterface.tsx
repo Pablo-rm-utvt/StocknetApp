@@ -14,6 +14,8 @@ export interface Datum {
     precio_producto: number;
     stock_max:       number;
     stock_min:       number;
+    imagen_producto?: string | null;
+    tienda?:         string;
     created_at:      Date;
     updated_at:      Date;
 }

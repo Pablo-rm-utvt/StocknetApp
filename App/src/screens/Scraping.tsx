@@ -12,6 +12,7 @@ import {
   Dimensions,
   Modal,
   Alert,
+  RefreshControl,
 } from 'react-native';
 import { useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
@@ -48,12 +49,14 @@ export function Scraping({ navigation }: { navigation?: any }) {
   const [selectedProductoModal, setSelectedProductoModal] = useState<any>(null);
   const [listas, setListas] = useState<any[]>([]);
   const [loadingListas, setLoadingListas] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [selectedLista, setSelectedLista] = useState('');
   const [nuevoNombreLista, setNuevoNombreLista] = useState('');
   const [selectedCantidad, setSelectedCantidad] = useState('1');
   const [modalAction, setModalAction] = useState<'select' | 'create'>('select');
   const [addingToList, setAddingToList] = useState(false);
   const [listaMessage, setListaMessage] = useState('');
+  const [productosTemporales, setProductosTemporales] = useState<number[]>([]);
 
   const userId = authContext?.id_usuario || 1;
 
@@ -78,6 +81,53 @@ export function Scraping({ navigation }: { navigation?: any }) {
     }
   };
 
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await cargarListas();
+    setRefreshing(false);
+  };
+
+  const eliminarProductosTemporales = async (idsAEliminar: number[]) => {
+    if (!idsAEliminar || idsAEliminar.length === 0) {
+      console.log('⚠️ No hay productos temporales para eliminar');
+      return;
+    }
+
+    console.log('🗑️ Iniciando eliminación de productos:', idsAEliminar);
+
+    try {
+      for (const productoId of idsAEliminar) {
+        try {
+          const response = await APi.delete(`https://web-nebula.utvt.cloud/api/productos/${productoId}`, {
+            headers: {
+              Authorization: `Bearer ${authContext?.token}`,
+            },
+          });
+          console.log('✅ Producto temporal eliminado:', productoId, 'Status:', response.status);
+        } catch (deleteErr: any) {
+          console.error('❌ Error al eliminar producto:', productoId, deleteErr.response?.data || deleteErr.message);
+        }
+      }
+    } catch (err) {
+      console.error('❌ Error general al eliminar productos temporales:', err);
+    }
+  };
+
+  const cerrarModalYLimpiar = async () => {
+    // Eliminar solo los productos temporales que se crearon en este modal
+    console.log('📋 Productos temporales a eliminar:', productosTemporales);
+    await eliminarProductosTemporales(productosTemporales);
+    setShowListModal(false);
+    setSelectedProductoModal(null);
+    setModalAction('select');
+    setSelectedCantidad('1');
+    setNuevoNombreLista('');
+    setSelectedLista('');
+    setListaMessage('');
+    setProductosTemporales([]);
+    console.log('✅ Modal cerrado y productos temporales limpios');
+  };
+
   const abrirModalProducto = (producto: any) => {
     setSelectedProductoModal(producto);
     setShowListModal(true);
@@ -97,7 +147,60 @@ export function Scraping({ navigation }: { navigation?: any }) {
     try {
       setAddingToList(true);
 
-      // Crear lista
+      // 1️⃣ Primero crear el producto con imagen en tabla productos
+      const precio_limpio = parseFloat(
+        (selectedProductoModal.precio || '0').replace(/[^0-9.]/g, '')
+      );
+
+      const hashStr = selectedProductoModal.nombre + new Date().getTime();
+      let hash = 0;
+      for (let i = 0; i < hashStr.length; i++) {
+        const char = hashStr.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & 0x7fffffff;
+      }
+      const clave = (hash % 900000) + 100000;
+
+      const imagenProducto = selectedProductoModal.imagen && selectedProductoModal.imagen.trim()
+        ? selectedProductoModal.imagen
+        : 'https://via.placeholder.com/300x300?text=Producto';
+
+      const payloadProducto = {
+        clave_producto: clave.toString(),
+        nombre_producto: selectedProductoModal.nombre,
+        precio_producto: precio_limpio,
+        tienda: 'scorpion',
+        stock_max: 0,
+        stock_min: 0,
+        imagen_producto: imagenProducto,
+      };
+
+      console.log('📦 Creando producto con imagen:', payloadProducto);
+
+      const respProducto = await APi.post(
+        'https://web-nebula.utvt.cloud/api/productos',
+        payloadProducto,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+        }
+      );
+
+      if (!respProducto.status.toString().startsWith('2')) {
+        throw new Error('Error al crear el producto');
+      }
+
+      const dataProducto = await respProducto.data;
+      const idProducto = dataProducto.data?.id;
+
+      console.log('✅ Producto creado con ID:', idProducto);
+      
+      // Guardar ID de producto temporal (usando función para evitar closure issues)
+      setProductosTemporales(prevIds => [...prevIds, idProducto]);
+
+      // 2️⃣ Crear lista
       const respLista = await APi.post(
         'https://web-nebula.utvt.cloud/api/listas/crear',
         {
@@ -117,13 +220,14 @@ export function Scraping({ navigation }: { navigation?: any }) {
         throw new Error('No se obtuvo el ID de la lista');
       }
 
-      // Agregar producto a lista
+      // 3️⃣ Agregar producto a lista (ahora con id del producto creado)
+      console.log('📸 URL de imagen ya guardada en producto, agregando a lista...');
       const respAgregar = await APi.post(
         'https://web-nebula.utvt.cloud/api/listas/agregar-producto',
         {
           id_usuario: userId,
           id_lista: idLista,
-          id_producto: selectedProductoModal.id || selectedProductoModal.id_producto,
+          id_producto: idProducto,
           cantidad: parseInt(selectedCantidad) || 1,
         }
       );
@@ -133,6 +237,8 @@ export function Scraping({ navigation }: { navigation?: any }) {
       }
 
       setListaMessage('✓ Lista creada y producto agregado');
+      // Limpiar productos temporales guardados exitosamente
+      setProductosTemporales([]);
       setTimeout(() => {
         setListaMessage('');
         setShowListModal(false);
@@ -154,12 +260,66 @@ export function Scraping({ navigation }: { navigation?: any }) {
     try {
       setAddingToList(true);
 
+      // 1️⃣ Primero crear el producto con imagen en tabla productos
+      const precio_limpio = parseFloat(
+        (selectedProductoModal.precio || '0').replace(/[^0-9.]/g, '')
+      );
+
+      const hashStr = selectedProductoModal.nombre + new Date().getTime();
+      let hash = 0;
+      for (let i = 0; i < hashStr.length; i++) {
+        const char = hashStr.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & 0x7fffffff;
+      }
+      const clave = (hash % 900000) + 100000;
+
+      const imagenProducto = selectedProductoModal.imagen && selectedProductoModal.imagen.trim()
+        ? selectedProductoModal.imagen
+        : 'https://via.placeholder.com/300x300?text=Producto';
+
+      const payloadProducto = {
+        clave_producto: clave.toString(),
+        nombre_producto: selectedProductoModal.nombre,
+        precio_producto: precio_limpio,
+        tienda: 'scorpion',
+        stock_max: 0,
+        stock_min: 0,
+        imagen_producto: imagenProducto,
+      };
+
+      console.log('📦 Creando producto con imagen:', payloadProducto);
+
+      const respProducto = await APi.post(
+        'https://web-nebula.utvt.cloud/api/productos',
+        payloadProducto,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+        }
+      );
+
+      if (!respProducto.status.toString().startsWith('2')) {
+        throw new Error('Error al crear el producto');
+      }
+
+      const dataProducto = await respProducto.data;
+      const idProducto = dataProducto.data?.id;
+
+      console.log('✅ Producto creado con ID:', idProducto);
+      
+      // Guardar ID de producto temporal (usando función para evitar closure issues)
+      setProductosTemporales(prevIds => [...prevIds, idProducto]);
+
+      // 2️⃣ Agregar producto a lista existente (con id del producto creado)
       const respAgregar = await APi.post(
         'https://web-nebula.utvt.cloud/api/listas/agregar-producto',
         {
           id_usuario: userId,
           id_lista: parseInt(selectedLista),
-          id_producto: selectedProductoModal.id || selectedProductoModal.id_producto,
+          id_producto: idProducto,
           cantidad: parseInt(selectedCantidad) || 1,
         }
       );
@@ -169,6 +329,8 @@ export function Scraping({ navigation }: { navigation?: any }) {
       }
 
       setListaMessage('✓ Producto agregado a la lista');
+      // Limpiar productos temporales guardados exitosamente
+      setProductosTemporales([]);
       setTimeout(() => {
         setListaMessage('');
         setShowListModal(false);
@@ -183,12 +345,20 @@ export function Scraping({ navigation }: { navigation?: any }) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Búsqueda de Productos</Text>
-        <Text style={styles.email}>{authContext?.email}</Text>
-      </View>
 
-      <ScrollView style={styles.scrollContainer} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.scrollContainer}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            colors={['#ef4444']}
+            tintColor="#ef4444"
+          />
+        }
+      >
         {/* Buscador Section */}
         <View style={styles.searchSection}>
           <Text style={styles.sectionTitle}>Buscar Productos</Text>
@@ -345,7 +515,7 @@ export function Scraping({ navigation }: { navigation?: any }) {
         visible={showListModal}
         animationType="slide"
         transparent={true}
-        onRequestClose={() => setShowListModal(false)}
+        onRequestClose={cerrarModalYLimpiar}
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
@@ -354,7 +524,7 @@ export function Scraping({ navigation }: { navigation?: any }) {
               <Text style={styles.modalTitle}>
                 Agregar "{selectedProductoModal?.nombre}" a Lista
               </Text>
-              <TouchableOpacity onPress={() => setShowListModal(false)}>
+              <TouchableOpacity onPress={cerrarModalYLimpiar}>
                 <Ionicons name="close" size={24} color="white" />
               </TouchableOpacity>
             </View>
@@ -462,7 +632,7 @@ export function Scraping({ navigation }: { navigation?: any }) {
             <View style={styles.modalFooter}>
               <TouchableOpacity
                 style={styles.modalCancelButton}
-                onPress={() => setShowListModal(false)}
+                onPress={cerrarModalYLimpiar}
               >
                 <Text style={styles.modalCancelButtonText}>Cancelar</Text>
               </TouchableOpacity>
@@ -506,6 +676,9 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     borderBottomWidth: 1,
     borderBottomColor: '#1e293b',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
   },
 
   title: {
@@ -518,6 +691,11 @@ const styles = StyleSheet.create({
   email: {
     fontSize: 14,
     color: '#cbd5e1',
+  },
+
+  refreshButton: {
+    padding: 8,
+    marginTop: 4,
   },
 
   scrollContainer: {

@@ -38,7 +38,11 @@ export const Search = () => {
             <FlatList
                 data={productos}
                 keyExtractor={(item) => item.id.toString()}
-                renderItem={({ item }) => <ProductCard product={item} />}
+                renderItem={({ item }) => (
+                    <ProductCard product={item} onPress={() => {
+                        navigation.navigate('ProductDetail', { id: item.id });
+                    }} />
+                )}
                 numColumns={2}
                 refreshControl={
                     <RefreshControl refreshing={loading} onRefresh={fetchProductos} />
@@ -64,7 +68,7 @@ export const Search = () => {
 
 const styles = StyleSheet.create({
     container: {
-        backgroundColor: '#354660',
+        backgroundColor: '#10192e',
         flex: 1,
         padding: 16,
     },
@@ -86,7 +90,7 @@ const styles = StyleSheet.create({
     },
     paginationButton: {
         padding: 8,
-        backgroundColor: '#1e293b',
+        backgroundColor: '#152751',
         borderRadius: 20,
     },
     searchInput: {
@@ -108,7 +112,7 @@ const styles = StyleSheet.create({
         bottom: 6,
         alignSelf: 'center',
         padding: 10,
-        backgroundColor: '#1e293b',
+        backgroundColor: '#182b56',
         borderRadius: 20,
     }
 }); 

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useContext } from 'react';
+import { AuthContext } from '../context/AuthContext';
 import { APi } from '../api/loginApi';
 
 interface Producto {
@@ -9,6 +11,7 @@ interface Producto {
 }
 
 export const useScraping = () => {
+  const authContext = useContext(AuthContext);
   const [searchInput, setSearchInput] = useState('');
   const [minPrice, setMinPrice] = useState('0');
   const [maxPrice, setMaxPrice] = useState('9999');
@@ -38,15 +41,22 @@ export const useScraping = () => {
       }
       const clave = (hash % 900000) + 100000;
 
-      const payload = {
+      // Build payload - ensure imagen_producto always has a valid value
+      const imagenProducto = producto.imagen && producto.imagen.trim() 
+        ? producto.imagen 
+        : 'https://via.placeholder.com/300x300?text=Producto';
+      
+      const payload: any = {
         clave_producto: clave,
         nombre_producto: producto.nombre,
         precio_producto: precio_limpio,
+        tienda: 'scorpion',
         stock_max: 0,
         stock_min: 0,
+        imagen_producto: imagenProducto,
       };
 
-      console.log('Enviando payload:', payload);
+      console.log('📤 Payload enviado a useScraping:', payload);
 
       const response = await APi.post('https://web-nebula.utvt.cloud/api/productos', payload, {
         headers: {
@@ -54,9 +64,9 @@ export const useScraping = () => {
           Accept: 'application/json',
         },
       });
-
-      console.log('Response status:', response.status);
-
+      console.log('📨 Respuesta del servidor:', response.data);
+      console.log('Estado HTTP:', response.status);
+      
       if (!response.status.toString().startsWith('2')) {
         const responseText = await response.data;
         setSaveMessage('Error: ' + responseText.substring(0, 100));
@@ -65,8 +75,9 @@ export const useScraping = () => {
         setTimeout(() => setSaveMessage(''), 3000);
       }
     } catch (err: any) {
-      console.error('Error:', err);
-      setSaveMessage('Error: ' + err.message);
+      console.error('Error completo:', err);
+      console.error('Error response:', err.response?.data);
+      setSaveMessage('Error: ' + (err.response?.data?.message || err.message));
     } finally {
       setSavingIndex(null);
     }
@@ -83,16 +94,58 @@ export const useScraping = () => {
     setResults([]);
 
     try {
-      const scorpionUrl = 'https://web-nebula.utvt.cloud/api/scorpion';
-      const query = `?q=${encodeURIComponent(searchInput)}`;
+      const query = encodeURIComponent(searchInput);
+      
+      console.log('🔍 Buscando:', searchInput);
+      console.log('📝 Query encodificado:', query);
+      console.log('🔐 Token:', authContext?.token ? 'Presente' : 'NO PRESENTE');
+      
+      const headers = {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(authContext?.token && { Authorization: `Bearer ${authContext.token}` })
+      };
 
-      const response = await APi.get(`${scorpionUrl}${query}`);
+      console.log('📡 Headers enviados:', headers);
 
-      if (!response.status.toString().startsWith('2')) {
-        throw new Error('Error en la búsqueda');
+      // Buscar en ambas tiendas en paralelo
+      const [responseBasicos, responseScopion] = await Promise.all([
+        APi.get(`https://web-nebula.utvt.cloud/api/basicos?q=${query}`, { headers }).catch((err) => {
+          console.error('❌ Error en Basicos:', {
+            message: err.message,
+            response: err.response?.data,
+            status: err.response?.status,
+            url: `https://web-nebula.utvt.cloud/api/basicos?q=${query}`
+          });
+          return { data: [] };
+        }),
+        APi.get(`https://web-nebula.utvt.cloud/api/scorpion?q=${query}`, { headers }).catch((err) => {
+          console.error('❌ Error en Scorpion:', {
+            message: err.message,
+            response: err.response?.data,
+            status: err.response?.status,
+            url: `https://web-nebula.utvt.cloud/api/scorpion?q=${query}`
+          });
+          return { data: [] };
+        })
+      ]);
+
+      console.log('📦 Resultados Basicos:', responseBasicos?.data?.length || 0, 'productos');
+      if (responseBasicos?.data?.length > 0) {
+        console.log('🏪 Primeros 3 de Basicos:', responseBasicos.data.slice(0, 3).map((p: any) => p.nombre || p.nombre_producto));
+      }
+      
+      console.log('📦 Resultados Scorpion:', responseScopion?.data?.length || 0, 'productos');
+      if (responseScopion?.data?.length > 0) {
+        console.log('🏪 Primeros 3 de Scorpion:', responseScopion.data.slice(0, 3).map((p: any) => p.nombre || p.nombre_producto));
       }
 
-      let productos: Producto[] = await response.data;
+      let productos: Producto[] = [
+        ...((Array.isArray(responseBasicos?.data) ? responseBasicos.data : []) || []),
+        ...((Array.isArray(responseScopion?.data) ? responseScopion.data : []) || [])
+      ];
+
+      console.log('📊 Total de productos antes de filtrar:', productos.length);
 
       // Filtrar por rango de precios
       productos = productos.filter((producto: Producto) => {
@@ -103,6 +156,10 @@ export const useScraping = () => {
           precio >= parseFloat(minPrice) && precio <= parseFloat(maxPrice)
         );
       });
+
+      console.log('💰 Total después de filtrar por precio:', productos.length);
+      console.log('✅ Rango de precio:', minPrice, '-', maxPrice);
+      console.log('📋 Productos finales:', productos.length);
 
       // Ordenar resultados
       if (sortOrder === 'menor') {
@@ -121,6 +178,12 @@ export const useScraping = () => {
 
       setResults(productos);
     } catch (err: any) {
+      console.error('❌ Error general en búsqueda:', {
+        message: err.message,
+        stack: err.stack,
+        response: err.response?.data,
+        status: err.response?.status
+      });
       setError(err.message || 'Error en la búsqueda');
       setResults([]);
     } finally {
